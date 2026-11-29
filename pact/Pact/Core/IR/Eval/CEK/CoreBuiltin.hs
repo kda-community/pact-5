@@ -978,11 +978,16 @@ coreReadKeyset info b cont handler _env = \case
   [VString ksn] ->
     readKeyset' info ksn >>= \case
       Just ks -> do
-        shouldEnforce <- isExecutionFlagSet FlagEnforceKeyFormats
-        if shouldEnforce && isLeft (enforceKeyFormats (const ()) ks)
-           then
+        whenExecutionFlagSet FlagEnforceKeyFormats $
+          when (isLeft (enforceKeyFormats (const ()) ks)) $
             throwExecutionError info (InvalidKeysetFormat ks)
-           else returnCEKValue cont handler (VGuard (GKeyset ks))
+
+        whenExecutionFlagSet FlagEnforcePredicatesFormats $
+          enforceKeysetPredicateValidity info ks >>= \isValid ->
+            unless isValid $ throwExecutionError info (InvalidKeysetFormat ks)
+
+        returnCEKValue cont handler (VGuard (GKeyset ks))
+
       Nothing -> throwReadError info cont handler b
   args -> argsError info b args
 
