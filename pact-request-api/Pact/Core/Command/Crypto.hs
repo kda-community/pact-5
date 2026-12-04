@@ -104,7 +104,7 @@ import qualified Data.Text.Encoding.Base16 as B16T
 import qualified Data.ByteString.Base16 as B16
 
 import Data.Base16.Types
-import Data.Base64.Types
+import Data.Base64.Types as Base64
 
 import qualified Data.Text.Encoding.Base64.URL as B64URLT
 import qualified Data.ByteString.Base64 as Base64
@@ -343,8 +343,8 @@ signWebauthn pubkey privkey authData hsh = do
     , authenticatorData = encodeBase64 authData
     }
   where
-    encodeBase64 = extractBase64 . Base64.encodeBase64
-    encodeBase64URL = extractBase64 . Base64URL.encodeBase64
+    encodeBase64 = Base64.extractBase64 . Base64.encodeBase64
+    encodeBase64URL = Base64.extractBase64 . Base64URL.encodeBase64
 
 generateEd25519KeyPair :: MonadRandom m => m Ed25519KeyPair
 generateEd25519KeyPair = do

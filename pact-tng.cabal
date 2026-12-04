@@ -41,6 +41,11 @@ flag with-native-tracing
   manual: True
   default: True
 
+flag with-pandoc-repl-rendering
+  description: Enable Markdown rendering within the REPL with Pandoc
+  manual: True
+  default: True
+
 library unsafe
   visibility: public
   hs-source-dirs: unsafe/src
@@ -81,7 +86,7 @@ common pact-common
     , vector
     , vector-algorithms
     , megaparsec
-    , crypton >=1.1.2
+    , crypton >=1.1.2 && <2.0
     , ram >=0.2.2
     , safe-exceptions
     , ralist >= 0.4.0.0
@@ -144,7 +149,7 @@ library pact-crypto
     , base64 >= 2.1
     , bytestring
     , ram >=0.2.2
-    , crypton
+    , crypton < 2.0
     , safe-exceptions
     , deepseq
 
@@ -329,6 +334,14 @@ library pact-repl
   if (flag(with-native-tracing))
     cpp-options: -DWITH_NATIVE_TRACING
 
+  if (flag(with-native-tracing) || flag(with-funcall-tracing))
+    cpp-options: -DWITH_TRACING
+
+  if (flag(with-pandoc-repl-rendering))
+    cpp-options: -DWITH_PANDOC_RENDERING
+    build-depends:
+      pandoc
+
   exposed-modules:
     Pact.Core.Repl
     Pact.Core.Repl.Utils
@@ -353,7 +366,6 @@ library pact-repl
     , pact-tng
     , pact-tng:pact-crypto
     , filepath
-    , pandoc
 
 library pact-lsp
   import: pact-common
