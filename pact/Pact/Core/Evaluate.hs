@@ -35,6 +35,7 @@ import Control.Monad.Except
 import Control.Exception.Safe
 import Data.ByteString (ByteString)
 import Data.Maybe (fromMaybe)
+import Data.Either (rights)
 import Data.Default
 import Data.Map.Strict(Map)
 import Data.IORef
@@ -70,6 +71,7 @@ import qualified Pact.Core.Syntax.Parser as Lisp
 import qualified Pact.Core.Syntax.ParseTree as Lisp
 import qualified Data.Text as T
 
+import Pact.Crypto.Ed448.PublicKey
 import qualified Data.ByteString as BS
 import qualified Pact.Core.Serialise.LegacyPact as Legacy
 import Pact.Core.Serialise
@@ -188,13 +190,16 @@ setupEvalEnv pdb mode msgData mCont gasEnv np spv pd efs = do
     }
   where
   contToPactStep (Cont pid step rb _) = DefPactStep step rb pid Nothing
-  mkMsgSigs ss = M.fromList $ map toPair ss
+  mkMsgSigs ss = M.fromList $ rights $ map toPair ss
     where
-      toPair (Signer _scheme pubK addr capList) = (prefixKey signerpubKey ,S.fromList (_sigCapability <$> capList))
+      toPair (Signer _scheme pubK addr capList) = (, S.fromList (_sigCapability <$> capList)) <$> pactizeKey signerpubKey
         where
-          prefixKey | S.member FlagDisableSlhDsaSignatures efs = id
-                    | S.member scheme postQuantumSchemes = PublicKeyText . (<>) "q" . _pubKey
-                    | otherwise = id
+          pactizeKey | S.member scheme postQuantumSchemes && S.notMember FlagDisableSlhDsaSignatures efs
+                          = Right . PublicKeyText . (<>) "q" . _pubKey
+                     | scheme == ED448 && S.notMember FlagDisableEd448Signatures efs
+                          = fmap PublicKeyText . digestEd448PubKey . _pubKey
+                     | otherwise
+                          = Right
 
           signerpubKey | S.member FlagDisablePact54Fix efs = PublicKeyText $ fromMaybe pubK addr
                        | otherwise = PublicKeyText pubK

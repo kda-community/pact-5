@@ -29,7 +29,7 @@ rndSeed:: Int
 rndSeed = 140605
 
 benchmarks :: C.Benchmark
-benchmarks = C.bgroup "Signatures" [ed25519Benchmark, slhDsaBenchmark, webAuthnBenchMark]
+benchmarks = C.bgroup "Signatures" [ed25519Benchmark, ed448Benchmark, slhDsaBenchmark, webAuthnBenchMark]
 
 data SigStore = SigStore
   { sigs :: V.Vector (UserSig, Hash)
@@ -53,6 +53,13 @@ setupSigs scheme goodSig = SigStore (V.unfoldrN 1000 buildSig $ mkStdGen rndSeed
                                              s = exportEd25519Signature $ signEd25519 (fst ed25519KeyPair) (snd ed25519KeyPair) h'
                                           in Just ( (encodeSig s, h'), rnd')
 
+                      (ED448, True) -> let (h, rnd') = uniformByteString 32 rnd
+                                           h' = Hash $ SB.toShort h
+                                           s = exportEd448Signature $ signEd448 (fst ed448KeyPair) (snd ed448KeyPair) h'
+                                          in Just ( (encodeSig s, h'), rnd')
+
+
+
                       -- In case of bad or SLH-DSA signature, generate a random hash and arandom sig
                       _ ->  let (s, rnd') = uniformByteString size rnd
                                 (h, rnd'') = uniformByteString 32 rnd'
@@ -61,6 +68,7 @@ setupSigs scheme goodSig = SigStore (V.unfoldrN 1000 buildSig $ mkStdGen rndSeed
     encodeSig:: ByteString -> UserSig
     encodeSig = case scheme of
         ED25519 -> ED25519Sig . B16.encodeBase16
+        ED448 -> ED448Sig . B16.encodeBase16
         SlhDsaSha128s -> SLHDSASig . B64URL.encodeBase64Unpadded
         SlhDsaSha192s -> SLHDSASig . B64URL.encodeBase64Unpadded
         SlhDsaSha256s -> SLHDSASig . B64URL.encodeBase64Unpadded
@@ -68,6 +76,7 @@ setupSigs scheme goodSig = SigStore (V.unfoldrN 1000 buildSig $ mkStdGen rndSeed
 
     size = case scheme of
       ED25519 -> 64
+      ED448 -> 114
       SlhDsaSha128s -> 7856
       SlhDsaSha192s -> 16224
       SlhDsaSha256s -> 29792
@@ -104,6 +113,7 @@ verifTest store scheme waScheme = do
   where
     key = case (scheme, waScheme) of
       (ED25519 , Nothing) -> ed25519Key
+      (ED448 , Nothing) -> ed448Key
       (WebAuthn, Just ED) -> webAuthnKeyEd25519Signer
       (WebAuthn, Just EC) -> webAuthnKeyEcDSASigner
       (SlhDsaSha128s, Nothing) -> slhSigner0
@@ -124,6 +134,23 @@ ed25519Key = Signer (Just ED25519) "b663516a3b3d953adc773cab734877fd49175fe4dd4e
 
 ed25519KeyPair:: Ed25519KeyPair
 ed25519KeyPair = fromRight (error "InvalidKey") $ importEd25519KeyPair Nothing $ PrivBS $ B16.decodeBase16 $ B16.assertBase16  "013f25be7fede27344ff45271dbce4d4fc8f8d429daae44101558cdb0cad3d32"
+
+ed448Benchmark:: C.Benchmark
+ed448Benchmark =  C.bgroup "ED448" [ C.env (setupSigs ED448 True)  (\store ->  C.bench "ED448 Good Sig" $ C.nfIO (verifTest store ED448 Nothing))
+                                   , C.env (setupSigs ED448 False) (\store ->  C.bench "ED448 Bad Sig"  $ C.nfIO (verifTest store ED448 Nothing))
+                                   ]
+
+ed448Key:: Signer
+ed448Key = Signer (Just ED448) "5fd7449b59b461fd2ce787ec616ad46a1da1342485a70e1f8a0ea75d80e96778edf124769b46c7061bd6783df1e50f6cd1fa1abeafe8256180" Nothing []
+
+ed448KeyPair::  Ed448KeyPair
+ed448KeyPair = ( (assertValid . parseEd448PubKey    . b16d) "5fd7449b59b461fd2ce787ec616ad46a1da1342485a70e1f8a0ea75d80e96778edf124769b46c7061bd6783df1e50f6cd1fa1abeafe8256180"
+               , (assertValid . parseEd448SecretKey . b16d) "6c82a562cb808d10d632be89c8513ebf6c929f34ddfa8c9f63c9960ef6e348a3528c8a3fcc2f044e39a3fc5b94492f8f032e7549a20098f95b"
+               )
+  where
+    b16d = B16.decodeBase16 . B16.assertBase16
+    assertValid = fromRight (error "InvalidKey")
+
 
 --- SLH BENCHMARKS
 
