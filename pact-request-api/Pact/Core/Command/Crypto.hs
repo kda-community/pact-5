@@ -250,7 +250,7 @@ parseEd25519Signature' = parseEd25519Signature . B16.decodeBase16'
 verifyEd448Sig :: PactHash.Hash -> Ed448.PublicKey -> Ed448.Signature -> Either String ()
 verifyEd448Sig (PactHash.Hash msg) pubKey sig =
   unless (Ed448.verify pubKey (fromShort msg) sig) $
-    Left "invalid ed25519 signature"
+    Left "Invalid ED448 Signature"
 
 
 parseEd448PubKey :: ByteString -> Either String Ed448.PublicKey
@@ -284,6 +284,9 @@ parseEd448Signature' :: Base16 T.Text -> Either String Ed448.Signature
 parseEd448Signature' = parseEd448Signature . B16.decodeBase16'
 
 
+------------------------
+-- WEBAUTHN
+------------------------
 exportWebAuthnPrivateKey :: WebauthnPrivateKey -> ByteString
 exportWebAuthnPrivateKey = \case
   WebAuthnEdDSAPrivateKey k -> exportEd25519SecretKey k
