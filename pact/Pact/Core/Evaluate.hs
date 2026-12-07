@@ -34,8 +34,7 @@ import Control.Monad
 import Control.Monad.Except
 import Control.Exception.Safe
 import Data.ByteString (ByteString)
-import Data.Maybe (fromMaybe)
-import Data.Either (rights)
+import Data.Maybe (fromMaybe, mapMaybe)
 import Data.Default
 import Data.Map.Strict(Map)
 import Data.IORef
@@ -190,22 +189,26 @@ setupEvalEnv pdb mode msgData mCont gasEnv np spv pd efs = do
     }
   where
   contToPactStep (Cont pid step rb _) = DefPactStep step rb pid Nothing
-  mkMsgSigs ss = M.fromList $ rights $ map toPair ss
+  mkMsgSigs ss = M.fromList $ mapMaybe toPair ss
     where
       toPair (Signer _scheme pubK addr capList) = (, S.fromList (_sigCapability <$> capList)) <$> pactizeKey signerpubKey
         where
-          pactizeKey | S.member scheme postQuantumSchemes && S.notMember FlagDisableSlhDsaSignatures efs
-                          = Right . PublicKeyText . (<>) "q" . _pubKey
-                     | scheme == ED448 && S.notMember FlagDisableEd448Signatures efs
-                          = fmap PublicKeyText . digestEd448PubKey . _pubKey
+          -- Note that signatures schemes are always supposed to be filtered out by the node
+          -- Checking flags here may looks like redundant here, just a security net to avoid doing non-sense
+          pactizeKey | isPQScheme && S.notMember FlagDisableSlhDsaSignatures efs
+                          = Just . PublicKeyText . (<>) "q" . _pubKey
+                     | isEd448Scheme && S.notMember FlagDisableEd448Signatures efs
+                          = either (const Nothing) Just . fmap PublicKeyText . digestEd448PubKey . _pubKey
                      | otherwise
-                          = Right
+                          = Just
 
           signerpubKey | S.member FlagDisablePact54Fix efs = PublicKeyText $ fromMaybe pubK addr
                        | otherwise = PublicKeyText pubK
 
+          isPQScheme = scheme `elem` [SlhDsaSha128s, SlhDsaSha192s, SlhDsaSha256s]
+          isEd448Scheme = scheme == ED448
+
           scheme = fromMaybe ED25519 _scheme
-          postQuantumSchemes = S.fromList [SlhDsaSha128s, SlhDsaSha192s, SlhDsaSha256s]
 
   mkMsgVerifiers vs = M.fromListWith S.union $ map toPair vs
     where
