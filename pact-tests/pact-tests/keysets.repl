@@ -562,3 +562,69 @@
 (module magic-module GOV
   (defcap GOV () true))
 (commit-tx)
+
+;;
+;; ========= test keyset predicate validity ===========
+;;
+
+(begin-tx)
+; Deploy a module
+(module good-module G
+  (defcap G () true)
+  (defun my-pred:bool (a:integer  b:integer)
+    true))
+(commit-tx)
+
+; Some examples of Good and Bad (vegetables) predicates
+(env-data { "NoPred": {
+                   "keys": ["88d0944c116183a19077baaccd640cdf020bee5cba16ffc6690c702c73f0710b" "5632da79eddec9427acade026da44df27bbf556cb739193009550f03c76cfad5"]
+                 }
+          , "AnyKeys": {
+                  "keys": ["88d0944c116183a19077baaccd640cdf020bee5cba16ffc6690c702c73f0710b" "5632da79eddec9427acade026da44df27bbf556cb739193009550f03c76cfad5"]
+                , "pred": "keys-any"}
+          , "TwoKeys": {
+                  "keys": ["88d0944c116183a19077baaccd640cdf020bee5cba16ffc6690c702c73f0710b" "5632da79eddec9427acade026da44df27bbf556cb739193009550f03c76cfad5"]
+                , "pred": "keys-2"}
+          , "AllKeys": {
+                  "keys": ["88d0944c116183a19077baaccd640cdf020bee5cba16ffc6690c702c73f0710b" "5632da79eddec9427acade026da44df27bbf556cb739193009550f03c76cfad5"]
+                , "pred": "keys-all"}
+          , "InvalidPred": {
+                  "keys": ["88d0944c116183a19077baaccd640cdf020bee5cba16ffc6690c702c73f0710b" "5632da79eddec9427acade026da44df27bbf556cb739193009550f03c76cfad5"]
+                , "pred": "potatoe"}
+          , "GoodModulePred": {
+                  "keys": ["88d0944c116183a19077baaccd640cdf020bee5cba16ffc6690c702c73f0710b" "5632da79eddec9427acade026da44df27bbf556cb739193009550f03c76cfad5"]
+                , "pred": "good-module.my-pred"}
+          , "MissingFunctionPred": {
+                  "keys": ["88d0944c116183a19077baaccd640cdf020bee5cba16ffc6690c702c73f0710b" "5632da79eddec9427acade026da44df27bbf556cb739193009550f03c76cfad5"]
+                , "pred": "good-module.pumpkin"}
+          , "UnknownModulePred": {
+                  "keys": ["88d0944c116183a19077baaccd640cdf020bee5cba16ffc6690c702c73f0710b" "5632da79eddec9427acade026da44df27bbf556cb739193009550f03c76cfad5"]
+                , "pred": "mushroom.my-pred"}
+          })
+
+; Wihtout validation (old behaviour)
+; Everything is supposed to be accepted
+(begin-tx)
+(read-keyset "NoPred")
+(read-keyset "AnyKeys")
+(read-keyset "TwoKeys")
+(read-keyset "AllKeys")
+(read-keyset "InvalidPred")
+(read-keyset "GoodModulePred")
+(read-keyset "MissingFunctionPred")
+(read-keyset "UnknownModulePred")
+(commit-tx)
+
+; With validation enabled
+; We refuse predicates that have almost 100% of chances to fail at runtime.
+(begin-tx)
+(env-exec-config ["EnforcePredicatesFormats"])
+(read-keyset "NoPred")
+(read-keyset "AnyKeys")
+(read-keyset "TwoKeys")
+(read-keyset "AllKeys")
+(expect-failure "Invalid" "Invalid keyset format" (read-keyset "InvalidPred"))
+(read-keyset "GoodModulePred")
+(expect-failure "Invalid" "Module member does not exist" (read-keyset "MissingFunctionPred"))
+(expect-failure "Invalid" "Cannot find module" (read-keyset "UnknownModulePred"))
+(commit-tx)
