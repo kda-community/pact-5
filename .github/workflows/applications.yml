@@ -245,7 +245,7 @@ jobs:
     if: always() && inputs.release == true
 
     env:
-      GHC_FOR_RELEASE: "9.10.3"
+      GHC_FOR_RELEASE: "9.14.1"
       OS_TO_RELEASE: "ubuntu-22.04 ubuntu-24.04 ubuntu-26.04 macos-15"
       MAIN_LINUX_VERSION: "ubuntu-24.04"
 
@@ -319,7 +319,7 @@ jobs:
     if: always() && inputs.gasmodel == true
 
     env:
-      GHC_FOR_BENCHMARKS: "9.10.3"
+      GHC_FOR_BENCHMARKS: "9.14.1"
       OS_FOR_BENCHMARKS: "ubuntu-24.04"
       criterion_datadir: ${{ github.workspace }}/html-data
       js_chart_datadir: ${{ github.workspace }}/html-data
