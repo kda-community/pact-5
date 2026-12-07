@@ -33,10 +33,15 @@ module Pact.Core.Command.Crypto
 
   -- * Introduce an Ed25519 or WebAuthn key from raw bytes.
   , parseEd25519PubKey
+  , parseEd448PubKey
   , parseEd25519PubKey'
+  , parseEd448PubKey'
   , parseEd25519SecretKey
+  , parseEd448SecretKey
   , parseEd25519Signature
   , parseEd25519Signature'
+  , parseEd448Signature
+  , parseEd448Signature'
   , parseWebAuthnPublicKey
   , parseWebAuthnPublicKey'
   , parseWebAuthnPrivateKey
@@ -45,11 +50,13 @@ module Pact.Core.Command.Crypto
 
   -- * Use an Ed25519 key to sign a payload.
   , signEd25519
+  , signEd448
 
   -- * Verify a payload and signature against an Ed25519 or WebAuthn
   --   public key
   , verifyWebAuthnSig
   , verifyEd25519Sig
+  , verifyEd448Sig
 
   -- * Convert an Ed25519 or WebAuthn key into raw bytes.
   , exportEd25519PubKey
@@ -59,6 +66,8 @@ module Pact.Core.Command.Crypto
   -- * Convert an Ed25519 or WebAuthn signature into raw bytes.
   , exportEd25519Signature
   , exportEd25519Signature'
+  , exportEd448Signature
+  , exportEd448Signature'
   , exportWebAuthnSignature
 
 
@@ -69,6 +78,7 @@ module Pact.Core.Command.Crypto
   , importEd25519KeyPair
 
   , Ed25519KeyPair
+  , Ed448KeyPair
   , UserSig(..)
   , WebAuthnPublicKey
   , WebAuthnSignature(..)
@@ -129,6 +139,7 @@ import Pact.Core.Scheme as ST
 
 import qualified Crypto.Error as E
 import qualified Crypto.PubKey.Ed25519 as Ed25519
+import qualified Crypto.PubKey.Ed448 as Ed448
 import qualified Data.ByteArray as B
 import qualified Crypto.PubKey.ECDSA as ECDSA
 import qualified Crypto.ECC as ECC
@@ -139,6 +150,7 @@ import qualified Pact.JSON.Encode as J
 
 data UserSig =
     ED25519Sig (Base16 T.Text)
+  | ED448Sig (Base16 T.Text)
   | SLHDSASig  (Base64 'UrlUnpadded T.Text)
   | WebAuthnSig WebAuthnSignature
   deriving (Eq, Show, Generic)
@@ -148,6 +160,8 @@ instance NFData UserSig
 instance J.Encode UserSig where
   build (ED25519Sig s) =
     J.object [ "sig" J..= extractBase16 s ]
+  build (ED448Sig s) =
+    J.object [ "sig" J..= extractBase16 s ]
   build (SLHDSASig s) =
     J.object [ "sig" J..= extractBase64 s ]
   build (WebAuthnSig sig) = J.object
@@ -156,7 +170,7 @@ instance J.Encode UserSig where
 
 instance A.FromJSON UserSig where
   parseJSON x =
-    parseEddHexSig x <|> parseSlhBase64Sig x <|> parseWebAuthnStringified x <|> fail "Invalid Signature"
+    parseEd25519HexSig x <|> parseEd448HexSig x <|> parseSlhBase64Sig x <|> parseWebAuthnStringified x <|> fail "Invalid Signature"
     -- Note: Parsing costs are handled by the node
     -- Gas is charged based on signature size in bytes.
     -- It's far from being perfectly accurate, but it limits most abuses, and DoS
@@ -168,11 +182,17 @@ instance A.FromJSON UserSig where
           Nothing -> empty
           Just webauthnSig -> return $ WebAuthnSig webauthnSig
 
-      -- EdDSA Case: try to parse as Hex
-      parseEddHexSig = A.withObject "UserSig" $ \o -> do
+      -- Ed25519 Case: try to parse as Hex
+      parseEd25519HexSig = A.withObject "UserSig" $ \o -> do
         t <- o A..: "sig"
         guard (T.length t == 128)
         either (const empty) (return . ED25519Sig) $ B16T.parseBase16 t
+
+       -- Ed448 Case: try to parse as Hex
+      parseEd448HexSig = A.withObject "UserSig" $ \o -> do
+        t <- o A..: "sig"
+        guard (T.length t == 228)
+        either (const empty) (return . ED448Sig) $ B16T.parseBase16 t
 
       -- SLH-DSA Case: Try to parse as Base64 Unpadded
       parseSlhBase64Sig = A.withObject "UserSig" $ \o -> do
@@ -180,7 +200,9 @@ instance A.FromJSON UserSig where
         guard (T.length t `elem` [10475, 21632, 39723])
         either (const empty) (return . SLHDSASig) $ B64URLT.parseBase64Unpadded t
 
-
+-------------------------------
+-- ED25519
+-------------------------------
 verifyEd25519Sig :: PactHash.Hash -> Ed25519.PublicKey -> Ed25519.Signature -> Either String ()
 verifyEd25519Sig (PactHash.Hash msg) pubKey sig =
   unless (Ed25519.verify pubKey (fromShort msg) sig) $
@@ -222,6 +244,49 @@ parseEd25519Signature s = E.onCryptoFailure
 parseEd25519Signature' :: Base16 T.Text -> Either String Ed25519.Signature
 parseEd25519Signature' = parseEd25519Signature . B16.decodeBase16'
 
+------------------------
+-- ED448
+------------------------
+verifyEd448Sig :: PactHash.Hash -> Ed448.PublicKey -> Ed448.Signature -> Either String ()
+verifyEd448Sig (PactHash.Hash msg) pubKey sig =
+  unless (Ed448.verify pubKey (fromShort msg) sig) $
+    Left "Invalid ED448 Signature"
+
+
+parseEd448PubKey :: ByteString -> Either String Ed448.PublicKey
+parseEd448PubKey s = E.onCryptoFailure
+  (const $ Left ("Invalid ED448 Public Key: " ++ show (toB16Text s)))
+  Right
+  (Ed448.publicKey s)
+
+parseEd448PubKey' :: Base16 T.Text ->  Either String Ed448.PublicKey
+parseEd448PubKey' = parseEd448PubKey . B16.decodeBase16'
+
+parseEd448SecretKey :: ByteString -> Either String Ed448.SecretKey
+parseEd448SecretKey s = E.onCryptoFailure
+  (const $ Left ("Invalid ED448 Private Key: " ++ show (toB16Text s)))
+  Right
+  (Ed448.secretKey s)
+
+exportEd448Signature :: Ed448.Signature -> ByteString
+exportEd448Signature = B.convert
+
+exportEd448Signature' :: Ed448.Signature -> Base16 T.Text
+exportEd448Signature' = B16.encodeBase16 . exportEd448Signature
+
+parseEd448Signature :: ByteString -> Either String Ed448.Signature
+parseEd448Signature s = E.onCryptoFailure
+  (const $ Left ("Invalid ED448 Signature: " ++ show (toB16Text s)))
+  Right
+  (Ed448.signature s)
+
+parseEd448Signature' :: Base16 T.Text -> Either String Ed448.Signature
+parseEd448Signature' = parseEd448Signature . B16.decodeBase16'
+
+
+------------------------
+-- WEBAUTHN
+------------------------
 exportWebAuthnPrivateKey :: WebauthnPrivateKey -> ByteString
 exportWebAuthnPrivateKey = \case
   WebAuthnEdDSAPrivateKey k -> exportEd25519SecretKey k
@@ -377,6 +442,8 @@ generateWebAuthnP256KeyPair = do
 
 type Ed25519KeyPair = (Ed25519.PublicKey, Ed25519.SecretKey)
 
+type Ed448KeyPair = (Ed448.PublicKey, Ed448.SecretKey)
+
 newtype PublicKeyBS = PubBS { _pktPublic :: ByteString }
   deriving (Eq, Generic, Hashable)
 
@@ -435,6 +502,9 @@ instance J.Encode SignatureBS where
 
 signEd25519 :: Ed25519.PublicKey -> Ed25519.SecretKey -> PactHash.Hash -> Ed25519.Signature
 signEd25519 pub priv (PactHash.Hash msg) = Ed25519.sign priv pub (fromShort msg)
+
+signEd448 :: Ed448.PublicKey -> Ed448.SecretKey -> PactHash.Hash -> Ed448.Signature
+signEd448 pub priv (PactHash.Hash msg) = Ed448.sign priv pub (fromShort msg)
 
 getPublic :: Ed25519KeyPair -> ByteString
 getPublic = exportEd25519PubKey . fst

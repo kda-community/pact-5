@@ -191,6 +191,8 @@ data ExecutionFlag
   | FlagDisablePact54Fix
   -- | Flag to disable SLH-DSA Signatures
   | FlagDisableSlhDsaSignatures
+    -- | Flag to disable SLH-DSA Signatures
+  | FlagDisableEd448Signatures
   deriving (Eq,Ord,Show,Enum,Bounded, Generic)
 
 instance NFData ExecutionFlag
