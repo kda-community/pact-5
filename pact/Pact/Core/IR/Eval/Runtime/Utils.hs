@@ -627,8 +627,16 @@ createPrincipalForGuard info slhDsaDisabled = \case
         _ -> pure ()
 
       pure $ prType (hashToText h) (predicateToText pf)
-          where prType | not slhDsaDisabled && all slhKeyFormat l = Pr.X
-                       | otherwise = Pr.W
+        -- We want to create a X account as soon as at least 1 Post-Quantum signatur eis required
+        where prType | not slhDsaDisabled && all slhKeyFormat l = Pr.X
+                  -- ^ Case 1  => All signer are Post-Quantum
+                     | not slhDsaDisabled && pf == KeysAll && any slhKeyFormat l  = Pr.X
+                  -- ^ Case 2 => We have a Keys-all preicate with at least 1 Post-Quantum signature
+                     | not slhDsaDisabled && pf == Keys2 && (length . filter (not . slhKeyFormat)) l <= 1 = Pr.X
+                  -- ^ Case 3 => We have a Keys-2 predicate with no more than 1 non-Post-quantum signatures
+                     | otherwise = Pr.W
+                  -- ^ In all other case, it means that no PQ signatures are absolutely required => Back-off to W
+                  -- ^ Note that for custom predicates we can't be sure => Back-off to W as defensive
   GKeySetRef ksn ->
     Pr.R ksn <$ chargeGas 1_000
   GModuleGuard (ModuleGuard mn n) ->

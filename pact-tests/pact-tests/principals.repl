@@ -610,10 +610,41 @@
       [ "q4440249a122879f2060814e1c4348cdfe0cbf971017ab1f43a0eaf9799583271"
       , "q2f625f20a1a6fffb60455bf957779a82e3d811d350f2b9bc8d3d5549bfd4a953"
       ],
-    'ks-mixed:
+    'ks-mixed-all: {'pred:"keys-all", 'keys:
       [ "q4440249a122879f2060814e1c4348cdfe0cbf971017ab1f43a0eaf9799583271"
       , "2f625f20a1a6fffb60455bf957779a82e3d811d350f2b9bc8d3d5549bfd4a953"
-      ]
+      ]},
+    'ks-mixed-any: {'pred:"keys-any", 'keys:
+      [ "q4440249a122879f2060814e1c4348cdfe0cbf971017ab1f43a0eaf9799583271"
+      , "2f625f20a1a6fffb60455bf957779a82e3d811d350f2b9bc8d3d5549bfd4a953"
+      ]},
+
+    'ks-mixed-two-good-1: {'pred:"keys-2", 'keys:
+      [ "q4440249a122879f2060814e1c4348cdfe0cbf971017ab1f43a0eaf9799583271"
+      , "2f625f20a1a6fffb60455bf957779a82e3d811d350f2b9bc8d3d5549bfd4a953"
+      ]},
+
+    'ks-mixed-two-good-2: {'pred:"keys-2", 'keys:
+      [ "q4440249a122879f2060814e1c4348cdfe0cbf971017ab1f43a0eaf9799583271"
+      , "q584deb6f81d8efe67767309d1732019cf6ad14f9f0007cff50c730ef62521c68"
+      , "2f625f20a1a6fffb60455bf957779a82e3d811d350f2b9bc8d3d5549bfd4a953"
+      ]},
+
+    'ks-mixed-two-bad-1: {'pred:"keys-2", 'keys: ; Two NO-PQ keys for only 1 PQ Key
+      [ "q4440249a122879f2060814e1c4348cdfe0cbf971017ab1f43a0eaf9799583271"
+      , "1e8722a77f4b6054d23528604fa0188fd5c1934253962ac0db25ecae3b8dec89"
+      , "2f625f20a1a6fffb60455bf957779a82e3d811d350f2b9bc8d3d5549bfd4a953"
+      ]},
+
+    'ks-mixed-two-bad-2: {'pred:"keys-2", 'keys: ; Two NO-PQ keys for 3 PQ Key
+      [ "q4440249a122879f2060814e1c4348cdfe0cbf971017ab1f43a0eaf9799583271"
+      , "1e8722a77f4b6054d23528604fa0188fd5c1934253962ac0db25ecae3b8dec89"
+      , "2f625f20a1a6fffb60455bf957779a82e3d811d350f2b9bc8d3d5549bfd4a953"
+      , "q584deb6f81d8efe67767309d1732019cf6ad14f9f0007cff50c730ef62521c68a4f848021ce9e63ecb26e4e2c3b01e0a"
+      , "q584deb6f81d8efe67767309d1732019cf6ad14f9f0007cff50c730ef62521c68a4f848021ce9e63ecb26e4e2c3b01e0aa603bfb855654ee64052e9bd38c6970a"
+      ]}
+
+
   })
 
 (expect
@@ -836,33 +867,165 @@
 ;----------------------------------------------------------------------------------------------------------
 ;----------------------------------------------------------------------------------------------------------
 (begin-tx)
+;; Mixed x: account validation with keys-all => In this case we validate that a mixed account with at least 1 PQ requiment is X
+
+(expect
+ "creating principal keysets with more than 1 key No-PQ + 1 Key PQ with Keys-all creates x: accounts"
+ "x:LQXM1TiHKak4asnK_JZ2A1pe61bu158hdU7Td-OUnuY:keys-all"
+ (create-principal (read-keyset 'ks-mixed-all)))
+
+(expect
+ "validation for x: account creation validates passes"
+ true
+ (validate-principal
+   (read-keyset 'ks-mixed-all)
+   "x:LQXM1TiHKak4asnK_JZ2A1pe61bu158hdU7Td-OUnuY:keys-all"
+   ))
+
+(expect
+ "validation for x: account creation roundtrips with create-principal"
+ true
+ (validate-principal
+   (read-keyset 'ks-mixed-all)
+   (create-principal (read-keyset 'ks-mixed-all))
+   ))
+(commit-tx)
+
+;----------------------------------------------------------------------------------------------------------
+;----------------------------------------------------------------------------------------------------------
+(begin-tx)
+;; Mixed x: account validation with keys-2 => In this case we validate that a mixed account with at least 1 PQ requiment is X
+
+(expect
+ "creating principal keysets with more less than 1 No-PQ and Keys-2 creates x: accounts"
+ "x:LQXM1TiHKak4asnK_JZ2A1pe61bu158hdU7Td-OUnuY:keys-2"
+ (create-principal (read-keyset 'ks-mixed-two-good-1)))
+
+(expect
+ "validation for x: account creation validates passes"
+ true
+ (validate-principal
+   (read-keyset 'ks-mixed-two-good-1)
+   "x:LQXM1TiHKak4asnK_JZ2A1pe61bu158hdU7Td-OUnuY:keys-2"
+   ))
+
+(expect
+ "validation for x: account creation roundtrips with create-principal"
+ true
+ (validate-principal
+   (read-keyset 'ks-mixed-two-good-1)
+   (create-principal (read-keyset 'ks-mixed-two-good-1))
+   ))
+
+(expect
+ "creating principal keysets with more than 1 key No-PQ + 1 Key PQ quit Keys-all creates x: accounts"
+ "x:XU-GX2WbzKXktA_cAT-vgJOhh_YpWKy3S2egZE966Io:keys-2"
+ (create-principal (read-keyset 'ks-mixed-two-good-2)))
+
+(expect
+ "validation for x: account creation validates passes"
+ true
+ (validate-principal
+   (read-keyset 'ks-mixed-two-good-2)
+   "x:XU-GX2WbzKXktA_cAT-vgJOhh_YpWKy3S2egZE966Io:keys-2"
+   ))
+
+(expect
+ "validation for x: account creation roundtrips with create-principal"
+ true
+ (validate-principal
+   (read-keyset 'ks-mixed-two-good-2)
+   (create-principal (read-keyset 'ks-mixed-two-good-2))
+   ))
+
+(commit-tx)
+
+
+;----------------------------------------------------------------------------------------------------------
+;----------------------------------------------------------------------------------------------------------
+(begin-tx)
 ;; Mixed accounts validation => w:
 
 (expect
- "creating principal keysets with more than 1 mixed key creates w: accounts"
- "w:LQXM1TiHKak4asnK_JZ2A1pe61bu158hdU7Td-OUnuY:keys-all"
- (create-principal (read-keyset 'ks-mixed)))
+ "creating principal keysets with No Absolute PQ requirement create w: accounts"
+ "w:LQXM1TiHKak4asnK_JZ2A1pe61bu158hdU7Td-OUnuY:keys-any"
+ (create-principal (read-keyset 'ks-mixed-any)))
 
 (expect
  "validation for mixed w: account creation validates passes"
  true
  (validate-principal
-   (read-keyset 'ks-mixed)
-   "w:LQXM1TiHKak4asnK_JZ2A1pe61bu158hdU7Td-OUnuY:keys-all"
+   (read-keyset 'ks-mixed-any)
+   "w:LQXM1TiHKak4asnK_JZ2A1pe61bu158hdU7Td-OUnuY:keys-any"
    ))
 
 (expect
  "validation for mixed w: account creation roundtrips with create-principal"
  true
  (validate-principal
-   (read-keyset 'ks-mixed)
-   (create-principal (read-keyset 'ks-mixed))
+   (read-keyset 'ks-mixed-any)
+   (create-principal (read-keyset 'ks-mixed-any))
    ))
 
 (expect
   "is-principal returns true for mixed w: accounts"
   true
-  (is-principal (create-principal (read-keyset 'ks-mixed))))
+  (is-principal (create-principal (read-keyset 'ks-mixed-any))))
+
+;; ---
+
+(expect
+ "creating principal keysets with No Absolute PQ requirement create w: accounts"
+ "w:IMu2HnHQvRSbIrPnvOeRNa7EssSEqlzBPw2miV8ngLs:keys-2"
+ (create-principal (read-keyset 'ks-mixed-two-bad-2)))
+
+(expect
+ "validation for mixed w: account creation validates passes"
+ true
+ (validate-principal
+   (read-keyset 'ks-mixed-two-bad-2)
+   "w:IMu2HnHQvRSbIrPnvOeRNa7EssSEqlzBPw2miV8ngLs:keys-2"
+   ))
+
+(expect
+ "validation for mixed w: account creation roundtrips with create-principal"
+ true
+ (validate-principal
+   (read-keyset 'ks-mixed-two-bad-2)
+   (create-principal (read-keyset 'ks-mixed-two-bad-2))
+   ))
+
+(expect
+  "is-principal returns true for mixed w: accounts"
+  true
+  (is-principal (create-principal (read-keyset 'ks-mixed-two-bad-2))))
+
+;----
+(expect
+ "creating principal keysets with No Absolute PQ requirement create w: accounts"
+ "w:e2HWW5bBjDoa40AduXpvV4GLjO_bKZkVQaM_DcjFELk:keys-2"
+ (create-principal (read-keyset 'ks-mixed-two-bad-1)))
+
+(expect
+ "validation for mixed w: account creation validates passes"
+ true
+ (validate-principal
+   (read-keyset 'ks-mixed-two-bad-1)
+   "w:e2HWW5bBjDoa40AduXpvV4GLjO_bKZkVQaM_DcjFELk:keys-2"
+   ))
+
+(expect
+ "validation for mixed w: account creation roundtrips with create-principal"
+ true
+ (validate-principal
+   (read-keyset 'ks-mixed-two-bad-1)
+   (create-principal (read-keyset 'ks-mixed-two-bad-1))
+   ))
+
+(expect
+  "is-principal returns true for mixed w: accounts"
+  true
+  (is-principal (create-principal (read-keyset 'ks-mixed-two-bad-1))))
 
 (commit-tx)
 
