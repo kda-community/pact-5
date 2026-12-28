@@ -28,6 +28,7 @@ module Pact.Core.IR.Eval.Direct.Evaluator
  , installCap
  , enforcePactValue
  , enforcePactValue'
+ , enforceNotDefPactDisabled
  , enforceBool
  , enforceBool'
  , requireCap
@@ -563,7 +564,7 @@ enforceNotDefPactDisabled
   -> DirectEnv e b i
   -> EvalM e b i ()
 enforceNotDefPactDisabled info env =
-  when (_ceDisableNewDefPacts env) $ throwExecutionError info DefCapNotAllowed
+  when (_ceDisableDefPactFeatures env) $ throwExecutionError info DefCapNotAllowed
 
 enforceBool :: i -> EvalValue e b i -> EvalM e b i Bool
 enforceBool info = \case
@@ -629,8 +630,8 @@ catchRecoverable act catch = do
     catch i err
   handler _ e = throwError e
 
-disableNewDefPacts :: forall e b i. DirectEnv e b i -> DirectEnv e b i
-disableNewDefPacts = set ceDisableNewDefPacts True
+disableDefPacts :: forall e b i. DirectEnv e b i -> DirectEnv e b i
+disableDefPacts = set ceDisableDefPactFeatures True
 
 readOnlyEnv :: DirectEnv e b i -> DirectEnv e b i
 readOnlyEnv e
@@ -648,7 +649,7 @@ readOnlyEnv e
              , _pdbCommitTx = dbOpDisallowed
              , _pdbRollbackTx = dbOpDisallowed
              }
-      in (disableNewDefPacts . set cePactDb newPactdb) e
+      in (disableDefPacts . set cePactDb newPactdb) e
 
 sysOnlyEnv :: forall e b i. DirectEnv e b i -> DirectEnv e b i
 sysOnlyEnv e
@@ -665,7 +666,7 @@ sysOnlyEnv e
          , _pdbCommitTx = dbOpDisallowed
          , _pdbRollbackTx = dbOpDisallowed
          }
-  in (disableNewDefPacts . set cePactDb newPactdb) e
+  in (disableDefPacts . set cePactDb newPactdb) e
   where
   pdb = view cePactDb e
   read' :: Domain k v b i -> k -> GasM b i (Maybe v)

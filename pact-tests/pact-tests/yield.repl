@@ -133,3 +133,58 @@
 (env-chain-data { "chain-id" : "1" })
 (expect "step 1 executes on correct chain with new yield value" "someRandomStr->B"
 	(continue-pact 1 false (hash "emily-pact-id") {"a-result": "someRandomStr"}))
+
+(rollback-tx)
+
+
+;; Check that yield don't work in pure contexts
+(begin-tx)
+(module yield-test-purity G
+  (defcap G () true)
+
+  (defun enforce-bullshit ()
+    (yield {'s:"Yield in enforce"} "1" )
+    true)
+
+  (defpact tester-witness ()
+    (step
+      (yield {'s:"Witness yield"} "1" )
+    )
+  )
+
+  (defpact tester-pure ()
+    (step
+      (pure (yield {'s:"Pure yield"} "1" ))
+    )
+  )
+
+  (defpact tester-try ()
+    (step
+      (try "" (yield {'s:"Try"} "1" ))
+    )
+  )
+
+  (defpact tester-enforce ()
+    (step
+      (enforce (enforce-bullshit) "Never fail")
+    )
+  )
+
+)
+(commit-tx)
+
+(begin-tx)
+(yield-test-purity.tester-witness)
+(commit-tx)
+
+(begin-tx)
+(expect-failure "No yield in pure" "Defpact or yield not allowed in a pure context" (yield-test-purity.tester-pure))
+(commit-tx)
+
+(begin-tx)
+(expect-failure "No yield in try" "Defpact or yield not allowed in a pure context" (yield-test-purity.tester-try))
+(commit-tx)
+
+(begin-tx)
+(expect-failure "No yield in enforce" "Defpact or yield not allowed in a pure context" (yield-test-purity.tester-enforce))
+(commit-tx)

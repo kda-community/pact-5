@@ -28,7 +28,7 @@ module Pact.Core.IR.Eval.Direct.Types
  , ceLocal, ceDefPactStep
  , ceBuiltins, cePactDb
  , ceInCap, ceReentrant
- , ceDisableNewDefPacts
+ , ceDisableDefPactFeatures
  , pattern VLiteral
  , pattern VString
  , pattern VInteger
@@ -226,7 +226,7 @@ data DirectEnv e b i
   , _ceDefPactStep :: Maybe DefPactStep
   , _ceReentrant :: Set ModuleName
   , _ceInCap :: Bool
-  , _ceDisableNewDefPacts :: Bool}
+  , _ceDisableDefPactFeatures :: Bool}
   deriving (Generic)
 
 instance (NFData b, NFData i) => NFData (DirectEnv e b i)

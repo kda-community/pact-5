@@ -719,6 +719,7 @@ coreYield info b cont handler _env = \case
   args -> argsError info b args
   where
   go o mcid = do
+    enforceNotDefPactDisabled info _env
     mpe <- use esDefPactExec
     case mpe of
       Nothing -> throwExecutionError info YieldOutsideDefPact

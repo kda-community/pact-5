@@ -958,7 +958,7 @@ instance Pretty EvalError where
     TypecheckingFailure mn t ->
       "static typechecking failed for" <+> pretty mn <> hardline <> pretty t
     DefCapNotAllowed ->
-      "Defpact is not allowed here"
+      "Defpact or yield not allowed in a pure context"
 
 -- | Errors meant to be raised
 --   internally by a PactDb implementation
@@ -1665,7 +1665,7 @@ evalErrorToBoundedText = mkBoundedText . \case
           , renderModuleName mn
           , "\n" <> t]
   DefCapNotAllowed ->
-      "Defpact is not allowed here"
+      "Defpact or yield not allowed in a pure context"
 
 
 

@@ -37,9 +37,9 @@
 (begin-tx)
 (use defcap-module)
 ; Defpact in try
-(expect-failure "Defpact not allowed in pure contexts" "Defpact is not allowed here" (try "Don't beat me, please ..."  ( defpact-failing)))
+(expect-failure "Defpact not allowed in pure contexts" "Defpact or yield not allowed in a pure context" (try "Don't beat me, please ..."  ( defpact-failing)))
 
 ; Defpact in pure
-(expect-failure "Defpact not allowed in pure contexts" "Defpact is not allowed here" (pure (defpact-failing)))
+(expect-failure "Defpact not allowed in pure contexts" "Defpact or yield not allowed in a pure context" (pure (defpact-failing)))
 
 (commit-tx)

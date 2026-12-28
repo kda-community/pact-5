@@ -811,14 +811,6 @@ enforceNotWithinDefcap
 enforceNotWithinDefcap info env form =
   when (_ceInCap env) $ throwExecutionError info (FormIllegalWithinDefcap form)
 
-enforceNotDefPactDisabled
-  :: i
-  -> CEKEnv e b i
-  -> EvalM e b i ()
-enforceNotDefPactDisabled info env =
-  when (_ceDisableNewDefPacts env) $ throwExecutionError info DefCapNotAllowed
-
-
 requireCap
   :: (IsBuiltin b)
   => i
