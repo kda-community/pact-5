@@ -8,6 +8,9 @@
   (defpact defpact-single-step ()
     (step "step-0"))
 
+  (defpact defpact-failing ()
+    (step (enforce false "Should I fail ?" )))
+
   (defpact defpact-step ()
     (step "step-0")
     (step "step-1")
@@ -29,4 +32,14 @@
 (expect "should return 'step-0'" "step-0" (defpact-step))
 (expect "should return 'step-1'" "step-1" (continue-pact 1))
 (expect "should return 'step-2'" "step-2" (continue-pact 2))
+(commit-tx)
+
+(begin-tx)
+(use defcap-module)
+; Defpact in try
+(expect-failure "Defpact not allowed in pure contexts" "Defpact is not allowed here" (try "Don't beat me, please ..."  ( defpact-failing)))
+
+; Defpact in pure
+(expect-failure "Defpact not allowed in pure contexts" "Defpact is not allowed here" (pure (defpact-failing)))
+
 (commit-tx)

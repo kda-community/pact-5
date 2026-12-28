@@ -343,6 +343,8 @@ initPact
   -> CEKEnv e b i
   -> EvalM e b i (EvalResult e b i)
 initPact i pc cont handler cenv = do
+  enforceNotDefPactDisabled i cenv
+
   case view ceDefPactStep cenv of
     Nothing -> do
       pHash <- viewEvalEnv eeHash
@@ -808,6 +810,14 @@ enforceNotWithinDefcap
   -> EvalM e b i ()
 enforceNotWithinDefcap info env form =
   when (_ceInCap env) $ throwExecutionError info (FormIllegalWithinDefcap form)
+
+enforceNotDefPactDisabled
+  :: i
+  -> CEKEnv e b i
+  -> EvalM e b i ()
+enforceNotDefPactDisabled info env =
+  when (_ceDisableNewDefPacts env) $ throwExecutionError info DefCapNotAllowed
+
 
 requireCap
   :: (IsBuiltin b)
@@ -1614,7 +1624,7 @@ eval
   -> EvalM e b i PactValue
 eval purity benv term = do
   ee <- viewEvalEnv id
-  let cekEnv = envFromPurity purity (CEKEnv mempty (_eePactDb ee) benv (_eeDefPactStep ee) mempty False)
+  let cekEnv = envFromPurity purity (CEKEnv mempty (_eePactDb ee) benv (_eeDefPactStep ee) mempty False False)
   evalNormalForm cekEnv term >>= \case
     VError stack err i ->
       throwUserRecoverableError' i stack err
@@ -1637,7 +1647,7 @@ evalWithinCap info purity benv (CapToken qualName vs) term = do
   ee <- viewEvalEnv id
   (_, mh) <- getDefCapQN info qualName
   let ct = CapToken (qualNameToFqn qualName mh) vs
-  let cekEnv = envFromPurity purity (CEKEnv mempty (_eePactDb ee) benv (_eeDefPactStep ee) mempty False)
+  let cekEnv = envFromPurity purity (CEKEnv mempty (_eePactDb ee) benv (_eeDefPactStep ee) mempty False True)
   evalCap (view termInfo term) Mt CEKNoHandler cekEnv ct PopCapInvoke NormalCapEval term
     >>= \case
     VError stack err i ->
@@ -1657,7 +1667,7 @@ interpretGuard
   -> EvalM e b i PactValue
 interpretGuard info bEnv g = do
   ee <- viewEvalEnv id
-  let cekEnv = CEKEnv mempty (_eePactDb ee) bEnv (_eeDefPactStep ee) mempty False
+  let cekEnv = CEKEnv mempty (_eePactDb ee) bEnv (_eeDefPactStep ee) mempty False True
   enforceGuard info Mt CEKNoHandler cekEnv g >>= \case
     VError stack err i ->
       throwUserRecoverableError' i stack err
@@ -1677,7 +1687,7 @@ evalResumePact
 evalResumePact info bEnv mdpe = do
   ee <- viewEvalEnv id
   let pdb = _eePactDb ee
-  let env = CEKEnv mempty pdb bEnv (_eeDefPactStep ee) mempty False
+  let env = CEKEnv mempty pdb bEnv (_eeDefPactStep ee) mempty False False
   resumePact info Mt CEKNoHandler env mdpe >>= \case
     VError stack err i ->
       throwUserRecoverableError' i stack err
