@@ -126,7 +126,7 @@ eval
   -> EvalM e b i PactValue
 eval purity benv term = do
   ee <- viewEvalEnv id
-  let directEnv = envFromPurity purity (DirectEnv mempty (_eePactDb ee) benv (_eeDefPactStep ee) mempty False)
+  let directEnv = envFromPurity purity (DirectEnv mempty (_eePactDb ee) benv (_eeDefPactStep ee) mempty False False)
   evaluate directEnv term >>= \case
     VPactValue pv -> pure pv
     _ -> throwExecutionError (view termInfo term) (EvalError "Evaluation did not reduce to a value")
@@ -145,7 +145,7 @@ evalWithinCap info purity benv (CapToken qualName vs) term = do
   ee <- viewEvalEnv id
   (_, mh) <- getDefCapQN info qualName
   let ct = CapToken (qualNameToFqn qualName mh) vs
-  let cekEnv = envFromPurity purity (DirectEnv mempty (_eePactDb ee) benv (_eeDefPactStep ee) mempty False)
+  let cekEnv = envFromPurity purity (DirectEnv mempty (_eePactDb ee) benv (_eeDefPactStep ee) mempty False True)
   evalCap (view termInfo term) cekEnv ct PopCapInvoke NormalCapEval term >>= \case
     VPactValue pv -> pure pv
     _ ->
@@ -160,7 +160,7 @@ interpretGuard
   -> EvalM e b i PactValue
 interpretGuard info bEnv g = do
   ee <- viewEvalEnv id
-  let eEnv = DirectEnv mempty (_eePactDb ee) bEnv (_eeDefPactStep ee) mempty False
+  let eEnv = DirectEnv mempty (_eePactDb ee) bEnv (_eeDefPactStep ee) mempty False True
   PBool <$> enforceGuard info eEnv g
 
 evalResumePact
@@ -172,7 +172,7 @@ evalResumePact
 evalResumePact info bEnv mdpe = do
   ee <- viewEvalEnv id
   let pdb = _eePactDb ee
-  let env = DirectEnv mempty pdb bEnv (_eeDefPactStep ee) mempty False
+  let env = DirectEnv mempty pdb bEnv (_eeDefPactStep ee) mempty False False
   resumePact info env mdpe >>= \case
     VPactValue pv -> pure pv
     _ ->
@@ -558,6 +558,13 @@ enforceNotWithinDefcap
 enforceNotWithinDefcap info env form =
   when (_ceInCap env) $ throwExecutionError info (FormIllegalWithinDefcap form)
 
+enforceNotDefPactDisabled
+  :: i
+  -> DirectEnv e b i
+  -> EvalM e b i ()
+enforceNotDefPactDisabled info env =
+  when (_ceDisableNewDefPacts env) $ throwExecutionError info DefCapNotAllowed
+
 enforceBool :: i -> EvalValue e b i -> EvalM e b i Bool
 enforceBool info = \case
   VBool b -> pure b
@@ -622,6 +629,9 @@ catchRecoverable act catch = do
     catch i err
   handler _ e = throwError e
 
+disableNewDefPacts :: forall e b i. DirectEnv e b i -> DirectEnv e b i
+disableNewDefPacts = set ceDisableNewDefPacts True
+
 readOnlyEnv :: DirectEnv e b i -> DirectEnv e b i
 readOnlyEnv e
   | view (cePactDb . pdbPurity) e == PSysOnly = e
@@ -638,7 +648,7 @@ readOnlyEnv e
              , _pdbCommitTx = dbOpDisallowed
              , _pdbRollbackTx = dbOpDisallowed
              }
-      in set cePactDb newPactdb e
+      in (disableNewDefPacts . set cePactDb newPactdb) e
 
 sysOnlyEnv :: forall e b i. DirectEnv e b i -> DirectEnv e b i
 sysOnlyEnv e
@@ -655,7 +665,7 @@ sysOnlyEnv e
          , _pdbCommitTx = dbOpDisallowed
          , _pdbRollbackTx = dbOpDisallowed
          }
-  in set cePactDb newPactdb e
+  in (disableNewDefPacts . set cePactDb newPactdb) e
   where
   pdb = view cePactDb e
   read' :: Domain k v b i -> k -> GasM b i (Maybe v)
@@ -1111,6 +1121,9 @@ initPact
   -> DirectEnv e b i
   -> EvalM e b i (EvalValue e b i)
 initPact i pc cenv = do
+
+  enforceNotDefPactDisabled i cenv
+
   case view ceDefPactStep cenv of
     Nothing -> do
       pHash <- viewEvalEnv eeHash
