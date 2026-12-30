@@ -1,3 +1,19 @@
+5.4.2
+------
+
+### Bug Fixes
+
+- Prevent defpacts to be used in pure, an others unusual contexts
+
+### Misc
+
+- Upgrade GHC version to 9.14
+
+- Improve Base64/Base16 Codec performances (thanks to Emily)
+
+- Fix missing docs and REPL complettion
+
+
 5.4.1
 -----
 
