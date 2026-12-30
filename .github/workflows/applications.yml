@@ -72,7 +72,7 @@ jobs:
       matrix:
         ghc: ["9.14.1"]
         cabal: ["3.16"]
-        os: ["ubuntu-22.04", "ubuntu-24.04", "ubuntu-26.04", "macos-15"]
+        os: ["ubuntu-22.04", "ubuntu-24.04", "ubuntu-26.04", "macos-26", "macos-26-intel"]
         cabalcache: ["true"]
 
     steps:
