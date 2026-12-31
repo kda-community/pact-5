@@ -171,6 +171,8 @@ data ExecutionFlag
   | FlagDisablePactEvents
   -- | Run the validity checks on keys
   | FlagEnforceKeyFormats
+  -- | Run the validity checks on predicates
+  | FlagEnforcePredicatesFormats
   -- | Require keysets to be defined in namespaces
   | FlagRequireKeysetNs
   -- | Flag disabling return type checking

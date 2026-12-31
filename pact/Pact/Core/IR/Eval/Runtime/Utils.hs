@@ -63,6 +63,7 @@ module Pact.Core.IR.Eval.Runtime.Utils
  , lookupFqNameOrFail
  , isCapInStack
  , isCapInStack'
+ , enforceKeysetPredicateValidity
  ) where
 
 import Control.Lens hiding (from, to)
@@ -689,3 +690,20 @@ isCapInStack'
   -> EvalM e b i Bool
 isCapInStack' (CapToken fqn args) =
   isCapInStack (CapToken (fqnToQualName fqn) args)
+
+enforceKeysetPredicateValidity :: i -> KeySet -> EvalM e b i Bool
+enforceKeysetPredicateValidity info ks = enforcePred (_ksPredFun ks)
+  where
+    enforcePred = \case
+      KeysAll -> pure True
+      KeysAny -> pure True
+      Keys2   -> pure True
+      CustomPredicate cp -> enforceCustomPred cp
+
+    enforceCustomPred = \case
+      -- A bare name for a custom predicate doesn't make sense
+      -- Only well defined module functions are allowed
+      TBN _  -> pure False
+      TQN qn -> getModuleMember info qn >>= \case
+                  Dfun _ -> pure True
+                  _ -> pure False
