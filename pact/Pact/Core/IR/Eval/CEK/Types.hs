@@ -23,6 +23,7 @@ module Pact.Core.IR.Eval.CEK.Types
  , ceDefPactStep
  , ceInCap
  , ceReentrant
+ , ceDisableDefPactFeatures
  , EvalEnv(..)
  , NativeFunction
  , BuiltinEnv
@@ -144,13 +145,14 @@ data CEKEnv (e :: RuntimeMode) (b :: K.Type) (i :: K.Type)
   , _ceBuiltins :: BuiltinEnv e b i
   , _ceDefPactStep :: Maybe DefPactStep
   , _ceReentrant :: Set ModuleName
-  , _ceInCap :: Bool }
+  , _ceInCap :: Bool
+  , _ceDisableDefPactFeatures :: Bool}
   deriving (Generic)
 
 instance (NFData b, NFData i) => NFData (CEKEnv e b i)
 
 instance Show (CEKEnv e b i) where
-  show (CEKEnv e _ _ _ _ _) = show e
+  show (CEKEnv e _ _ _ _ _ _) = show e
 
 -- | List of builtins
 type BuiltinEnv (e :: RuntimeMode) (b :: K.Type) (i :: K.Type)

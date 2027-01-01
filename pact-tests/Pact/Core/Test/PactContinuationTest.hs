@@ -940,7 +940,10 @@ nestedPactWithSameNameYield moduleName =
            result1))
         (step
           (resume { "result" := res }
-            (enforce (= (continue (nested-$moduleName.tester)) "step 1") "failure")
+            ; Use a let here because calling nested pact should be done in an impure context
+            ; ie : not in enrforcements
+            (let ((nested-result (continue (nested-$moduleName.tester))))
+              (enforce (= nested-result "step 1") "failure"))
             res))))
             |]
 

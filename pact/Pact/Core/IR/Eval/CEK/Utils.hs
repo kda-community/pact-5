@@ -6,12 +6,15 @@ module Pact.Core.IR.Eval.CEK.Utils
  , toArgTypeError
  , sysOnlyEnv
  , readOnlyEnv
+ , disableDefPacts
+ , enforceNotDefPactDisabled
  , envFromPurity
  , enforcePactValue
  , enforceSaturatedApp
  ) where
 
 import Control.Lens
+import Control.Monad (when)
 
 import Pact.Core.PactValue
 import Pact.Core.Builtin
@@ -57,7 +60,15 @@ toArgTypeError = \case
 --------------------------
 -- Gas-related code
 --------------------------
+disableDefPacts :: forall e b i. CEKEnv e b i -> CEKEnv e b i
+disableDefPacts = set ceDisableDefPactFeatures True
 
+enforceNotDefPactDisabled
+  :: i
+  -> CEKEnv e b i
+  -> EvalM e b i ()
+enforceNotDefPactDisabled info env =
+  when (_ceDisableDefPactFeatures env) $ throwExecutionError info DefPactNotAllowed
 
 readOnlyEnv :: CEKEnv e b i -> CEKEnv e b i
 readOnlyEnv e
@@ -75,7 +86,7 @@ readOnlyEnv e
              , _pdbCommitTx = dbOpDisallowed
              , _pdbRollbackTx = dbOpDisallowed
              }
-      in set cePactDb newPactdb e
+      in (disableDefPacts . set cePactDb newPactdb) e
 
 sysOnlyEnv :: forall e b i. CEKEnv e b i -> CEKEnv e b i
 sysOnlyEnv e
@@ -92,7 +103,7 @@ sysOnlyEnv e
          , _pdbCommitTx = dbOpDisallowed
          , _pdbRollbackTx = dbOpDisallowed
          }
-  in set cePactDb newPactdb e
+  in (disableDefPacts . set cePactDb newPactdb) e
   where
   pdb = view cePactDb e
   read' :: Domain k v b i -> k -> GasM b i (Maybe v)
