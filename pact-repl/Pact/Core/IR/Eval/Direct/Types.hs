@@ -28,7 +28,6 @@ module Pact.Core.IR.Eval.Direct.Types
  , ceLocal, ceDefPactStep
  , ceBuiltins, cePactDb
  , ceInCap, ceReentrant
- , ceDisableNewDefPacts
  , pattern VLiteral
  , pattern VString
  , pattern VInteger
@@ -225,15 +224,14 @@ data DirectEnv e b i
   , _ceBuiltins :: BuiltinEnv e b i
   , _ceDefPactStep :: Maybe DefPactStep
   , _ceReentrant :: Set ModuleName
-  , _ceInCap :: Bool
-  , _ceDisableNewDefPacts :: Bool}
+  , _ceInCap :: Bool }
   deriving (Generic)
 
 instance (NFData b, NFData i) => NFData (DirectEnv e b i)
 
 
 instance Show (DirectEnv e b i) where
-  show (DirectEnv e _ _ _ _ _ _) = show e
+  show (DirectEnv e _ _ _ _ _) = show e
 
 type NativeFunction (e :: RuntimeMode) (b :: K.Type) (i :: K.Type)
   = i -> b -> DirectEnv e b i -> [EvalValue e b i] -> EvalM e b i (EvalValue e b i)

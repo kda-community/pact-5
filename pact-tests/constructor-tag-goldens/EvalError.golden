@@ -77,5 +77,4 @@
 {"conName":"EntityNotAllowedInDefPact","conIndex":"4c"}
 {"conName":"Keccak256Error","conIndex":"4d"}
 {"conName":"TypecheckingFailure","conIndex":"4e"}
-{"conName":"DefCapNotAllowed","conIndex":"4f"}
 
