@@ -734,7 +734,7 @@ data EvalError
   -- ^ Keccak256 failure
   | TypecheckingFailure ModuleName Text
   -- ^ Typechecking failure
-  | DefCapNotAllowed
+  | DefPactNotAllowed
   -- ^ DefPact not allowed here (in try, user-guards , ...)
   deriving (Eq, Show, Generic)
 
@@ -957,7 +957,7 @@ instance Pretty EvalError where
         "Base64URL decode failed:" <+> pretty (T.pack msg)
     TypecheckingFailure mn t ->
       "static typechecking failed for" <+> pretty mn <> hardline <> pretty t
-    DefCapNotAllowed ->
+    DefPactNotAllowed ->
       "Defpact or yield not allowed in a pure context"
 
 -- | Errors meant to be raised
@@ -1664,7 +1664,7 @@ evalErrorToBoundedText = mkBoundedText . \case
     thsep ["static typechecking failed for"
           , renderModuleName mn
           , "\n" <> t]
-  DefCapNotAllowed ->
+  DefPactNotAllowed ->
       "Defpact or yield not allowed in a pure context"
 
 

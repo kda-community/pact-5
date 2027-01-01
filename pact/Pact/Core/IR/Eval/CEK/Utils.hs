@@ -68,7 +68,7 @@ enforceNotDefPactDisabled
   -> CEKEnv e b i
   -> EvalM e b i ()
 enforceNotDefPactDisabled info env =
-  when (_ceDisableDefPactFeatures env) $ throwExecutionError info DefCapNotAllowed
+  when (_ceDisableDefPactFeatures env) $ throwExecutionError info DefPactNotAllowed
 
 readOnlyEnv :: CEKEnv e b i -> CEKEnv e b i
 readOnlyEnv e

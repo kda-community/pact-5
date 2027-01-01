@@ -564,7 +564,7 @@ enforceNotDefPactDisabled
   -> DirectEnv e b i
   -> EvalM e b i ()
 enforceNotDefPactDisabled info env =
-  when (_ceDisableDefPactFeatures env) $ throwExecutionError info DefCapNotAllowed
+  when (_ceDisableDefPactFeatures env) $ throwExecutionError info DefPactNotAllowed
 
 enforceBool :: i -> EvalValue e b i -> EvalM e b i Bool
 enforceBool info = \case
