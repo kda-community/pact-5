@@ -225,6 +225,11 @@ verifyUserSig msg sig Signer{..} = do
 
       verifyEd25519Sig msg pk edSigParsed
 
+    (ED448Sig edSig, ED448) -> do
+      pk <- over _Left ("failed to parse ed448 pubkey: " <>) $ parseEd448PubKey' pubKey
+      edSigParsed <- over _Left ("failed to parse ed25519 signature: " <>) $ parseEd448Signature' edSig
+      verifyEd448Sig msg pk edSigParsed
+
     (SLHDSASig slhSig, SlhDsaSha128s) -> SLHDSA.verifySig SlhDsaSha128s pubKey slhSig msg
 
     (SLHDSASig slhSig, SlhDsaSha192s) -> SLHDSA.verifySig SlhDsaSha192s pubKey slhSig msg
@@ -250,6 +255,7 @@ verifyUserSig msg sig Signer{..} = do
 
     userSigType = case sig of
                 ED25519Sig _ -> "ED25519"
+                ED448Sig _ -> "ED448"
                 SLHDSASig _   -> "SLH-DSA"
                 WebAuthnSig _ -> "WebAuthn"
 

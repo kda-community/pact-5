@@ -21,13 +21,14 @@ import qualified Pact.JSON.Encode as J
 
 --------- PPKSCHEME DATA TYPE ---------
 
-data PPKScheme = ED25519 | WebAuthn | SlhDsaSha128s | SlhDsaSha192s | SlhDsaSha256s
+data PPKScheme = ED25519 | ED448 | WebAuthn | SlhDsaSha128s | SlhDsaSha192s | SlhDsaSha256s
   deriving (Show, Eq, Ord, Generic, Bounded, Enum)
 
 instance NFData PPKScheme
 
 instance J.Encode PPKScheme where
   build ED25519 = J.text "ED25519"
+  build ED448 = J.text "ED448"
   build WebAuthn = J.text "WebAuthn"
   build SlhDsaSha128s = J.text "SLH-DSA-SHA2-128s"
   build SlhDsaSha192s = J.text "SLH-DSA-SHA2-192s"
@@ -37,6 +38,7 @@ instance J.Encode PPKScheme where
 instance JD.FromJSON PPKScheme where
   parseJSON = JD.withText "PPKScheme" $ \case
     "ED25519" -> pure ED25519
+    "ED448" -> pure ED448
     "WebAuthn" -> pure WebAuthn
     "SLH-DSA-SHA2-128s" -> pure SlhDsaSha128s
     "SLH-DSA-SHA2-192s" -> pure SlhDsaSha192s

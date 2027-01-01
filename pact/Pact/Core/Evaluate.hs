@@ -34,7 +34,7 @@ import Control.Monad
 import Control.Monad.Except
 import Control.Exception.Safe
 import Data.ByteString (ByteString)
-import Data.Maybe (fromMaybe)
+import Data.Maybe (fromMaybe, mapMaybe)
 import Data.Default
 import Data.Map.Strict(Map)
 import Data.IORef
@@ -70,6 +70,7 @@ import qualified Pact.Core.Syntax.Parser as Lisp
 import qualified Pact.Core.Syntax.ParseTree as Lisp
 import qualified Data.Text as T
 
+import Pact.Crypto.Ed448.PublicKey
 import qualified Data.ByteString as BS
 import qualified Pact.Core.Serialise.LegacyPact as Legacy
 import Pact.Core.Serialise
@@ -188,19 +189,26 @@ setupEvalEnv pdb mode msgData mCont gasEnv np spv pd efs = do
     }
   where
   contToPactStep (Cont pid step rb _) = DefPactStep step rb pid Nothing
-  mkMsgSigs ss = M.fromList $ map toPair ss
+  mkMsgSigs ss = M.fromList $ mapMaybe toPair ss
     where
-      toPair (Signer _scheme pubK addr capList) = (prefixKey signerpubKey ,S.fromList (_sigCapability <$> capList))
+      toPair (Signer _scheme pubK addr capList) = (, S.fromList (_sigCapability <$> capList)) <$> pactizeKey signerpubKey
         where
-          prefixKey | S.member FlagDisableSlhDsaSignatures efs = id
-                    | S.member scheme postQuantumSchemes = PublicKeyText . (<>) "q" . _pubKey
-                    | otherwise = id
+          -- Note that signatures schemes are always supposed to be filtered out by the node
+          -- Checking flags here may looks like redundant here, just a security net to avoid doing non-sense
+          pactizeKey | isPQScheme && S.notMember FlagDisableSlhDsaSignatures efs
+                          = Just . PublicKeyText . (<>) "q" . _pubKey
+                     | isEd448Scheme && S.notMember FlagDisableEd448Signatures efs
+                          = either (const Nothing) Just . fmap PublicKeyText . digestEd448PubKey . _pubKey
+                     | otherwise
+                          = Just
 
           signerpubKey | S.member FlagDisablePact54Fix efs = PublicKeyText $ fromMaybe pubK addr
                        | otherwise = PublicKeyText pubK
 
+          isPQScheme = scheme `elem` [SlhDsaSha128s, SlhDsaSha192s, SlhDsaSha256s]
+          isEd448Scheme = scheme == ED448
+
           scheme = fromMaybe ED25519 _scheme
-          postQuantumSchemes = S.fromList [SlhDsaSha128s, SlhDsaSha192s, SlhDsaSha256s]
 
   mkMsgVerifiers vs = M.fromListWith S.union $ map toPair vs
     where

@@ -313,6 +313,9 @@ library
     Pact.Crypto.SlhDsa.Utils
     Pact.Crypto.SlhDsa.ChainwebSlhDsa
 
+  -- ED448
+    Pact.Crypto.Ed448.PublicKey
+
     -- Coverage
     Pact.Core.Coverage.Types
 
