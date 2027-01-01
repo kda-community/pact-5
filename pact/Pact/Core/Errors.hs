@@ -734,8 +734,6 @@ data EvalError
   -- ^ Keccak256 failure
   | TypecheckingFailure ModuleName Text
   -- ^ Typechecking failure
-  | DefCapNotAllowed
-  -- ^ DefPact not allowed here (in try, user-guards , ...)
   deriving (Eq, Show, Generic)
 
 data ErrorClosureType
@@ -957,8 +955,6 @@ instance Pretty EvalError where
         "Base64URL decode failed:" <+> pretty (T.pack msg)
     TypecheckingFailure mn t ->
       "static typechecking failed for" <+> pretty mn <> hardline <> pretty t
-    DefCapNotAllowed ->
-      "Defpact is not allowed here"
 
 -- | Errors meant to be raised
 --   internally by a PactDb implementation
@@ -1664,8 +1660,6 @@ evalErrorToBoundedText = mkBoundedText . \case
     thsep ["static typechecking failed for"
           , renderModuleName mn
           , "\n" <> t]
-  DefCapNotAllowed ->
-      "Defpact is not allowed here"
 
 
 

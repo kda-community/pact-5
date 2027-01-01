@@ -6,7 +6,6 @@ module Pact.Core.IR.Eval.CEK.Utils
  , toArgTypeError
  , sysOnlyEnv
  , readOnlyEnv
- , disableNewDefPacts
  , envFromPurity
  , enforcePactValue
  , enforceSaturatedApp
@@ -58,8 +57,7 @@ toArgTypeError = \case
 --------------------------
 -- Gas-related code
 --------------------------
-disableNewDefPacts :: forall e b i. CEKEnv e b i -> CEKEnv e b i
-disableNewDefPacts = set ceDisableNewDefPacts True
+
 
 readOnlyEnv :: CEKEnv e b i -> CEKEnv e b i
 readOnlyEnv e
@@ -77,7 +75,7 @@ readOnlyEnv e
              , _pdbCommitTx = dbOpDisallowed
              , _pdbRollbackTx = dbOpDisallowed
              }
-      in (disableNewDefPacts . set cePactDb newPactdb) e
+      in set cePactDb newPactdb e
 
 sysOnlyEnv :: forall e b i. CEKEnv e b i -> CEKEnv e b i
 sysOnlyEnv e
@@ -94,7 +92,7 @@ sysOnlyEnv e
          , _pdbCommitTx = dbOpDisallowed
          , _pdbRollbackTx = dbOpDisallowed
          }
-  in (disableNewDefPacts . set cePactDb newPactdb) e
+  in set cePactDb newPactdb e
   where
   pdb = view cePactDb e
   read' :: Domain k v b i -> k -> GasM b i (Maybe v)
